@@ -1,15 +1,17 @@
 {
   "name": "sowel-plugin-smartthings",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Sowel plugin: Samsung SmartThings integration",
   "type": "module",
   "main": "dist/index.js",
   "scripts": {
     "build": "tsc",
-    "dev": "tsc --watch"
+    "dev": "tsc --watch",
+    "test": "vitest run"
   },
   "devDependencies": {
-    "typescript": "^5.5.0"
+    "typescript": "^5.5.0",
+    "vitest": "^2.1.9"
   },
   "license": "AGPL-3.0"
 }

@@ -7,7 +7,7 @@ Integrates Samsung SmartThings devices into [Sowel](https://github.com/mchacher/
 | Device Type | Equipment Type | Data | Orders |
 |-------------|---------------|------|--------|
 | Samsung TV | `media_player` | power, volume, mute, input source, picture mode | power, volume, mute, input source |
-| Samsung Washer | `appliance` | power, state, phase, progress, remaining time, energy | — (read-only) |
+| Samsung Washer | `washing_machine` or `appliance` | power, state, phase, progress, remaining time, energy | — (read-only) |
 | Other SmartThings | generic | power (if switch capability) | — |
 
 ## Setup

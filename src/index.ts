@@ -7,9 +7,11 @@
  *
  * Supported device types:
  * - Samsung OCF TV → media_player (power, volume, mute, input source, picture mode)
- * - Samsung OCF Washer → appliance (power, state, phase, progress, remaining time, energy)
+ * - Samsung OCF Washer → washing_machine or appliance (power, state, phase, progress, remaining time, energy)
  * - Other devices → generic sensor data
  */
+
+import { WASHER_PHASES, WASHER_STATES, washerPhase, washerState, type WasherState } from "./washer.js";
 
 // ============================================================
 // Local type definitions (no imports from Sowel source)
@@ -46,6 +48,7 @@ interface DiscoveredDevice {
     type: string;
     category: string;
     unit?: string;
+    enumValues?: string[];
   }[];
   orders: {
     key: string;
@@ -224,6 +227,8 @@ class SmartThingsPlugin implements IntegrationPlugin {
 
   /** SmartThings deviceId → STDevice */
   private knownDevices = new Map<string, STDevice>();
+  /** Last run state published per washer, to tell the end of a cycle. */
+  private washerStates = new Map<string, WasherState>();
 
   constructor(deps: PluginDeps) {
     this.logger = deps.logger;
@@ -461,10 +466,12 @@ class SmartThingsPlugin implements IntegrationPlugin {
     } else if (this.isWasher(device)) {
       data.push(
         { key: "power", type: "boolean", category: "power" },
-        { key: "state", type: "enum", category: "appliance_state" },
-        { key: "job_phase", type: "enum", category: "generic" },
-        { key: "progress", type: "number", category: "generic", unit: "%" },
-        { key: "remaining_time", type: "number", category: "generic", unit: "min" },
+        // The categories of Sowel's cycle machine contract (spec 246). The keys
+        // are unchanged: they are the aliases of the bindings already made.
+        { key: "state", type: "enum", category: "appliance_state", enumValues: [...WASHER_STATES] },
+        { key: "job_phase", type: "enum", category: "cycle_phase", enumValues: [...WASHER_PHASES] },
+        { key: "progress", type: "number", category: "cycle_progress", unit: "%" },
+        { key: "remaining_time", type: "number", category: "cycle_remaining_time", unit: "min" },
         { key: "remaining_time_str", type: "text", category: "generic" },
         { key: "energy", type: "number", category: "energy", unit: "Wh" },
       );
@@ -541,16 +548,20 @@ class SmartThingsPlugin implements IntegrationPlugin {
     const isOn = switchVal === "on";
     payload["power"] = isOn;
 
-    if (isOn) {
-      const operatingState =
-        this.getAttr(main, "samsungce.washerOperatingState", "operatingState") ??
-        this.getAttr(main, "washerOperatingState", "machineState");
-      if (operatingState !== null) payload["state"] = operatingState;
+    const operatingState =
+      this.getAttr(main, "samsungce.washerOperatingState", "operatingState") ??
+      this.getAttr(main, "washerOperatingState", "machineState");
+    const state = washerState(isOn, operatingState, this.washerStates.get(deviceLabel));
+    if (state !== null) {
+      this.washerStates.set(deviceLabel, state);
+      payload["state"] = state;
+    }
 
+    if (isOn) {
       const jobPhase =
         this.getAttr(main, "samsungce.washerOperatingState", "washerJobPhase") ??
         this.getAttr(main, "washerOperatingState", "washerJobState");
-      if (jobPhase !== null) payload["job_phase"] = jobPhase;
+      if (typeof jobPhase === "string") payload["job_phase"] = washerPhase(jobPhase);
 
       const progress = this.getAttr(main, "samsungce.washerOperatingState", "progress");
       if (typeof progress === "number") payload["progress"] = progress;
@@ -561,8 +572,7 @@ class SmartThingsPlugin implements IntegrationPlugin {
       const remainingTimeStr = this.getAttr(main, "samsungce.washerOperatingState", "remainingTimeStr");
       if (remainingTimeStr !== null) payload["remaining_time_str"] = String(remainingTimeStr);
     } else {
-      // Power off → cycle finished: set state to "ready" so state-watch recipes can trigger
-      payload["state"] = "ready";
+      payload["job_phase"] = "none";
       payload["progress"] = 0;
       payload["remaining_time"] = 0;
       payload["remaining_time_str"] = "00:00";
