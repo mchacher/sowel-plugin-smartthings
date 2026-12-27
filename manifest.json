@@ -7,7 +7,7 @@
   "icon": "Smartphone",
   "repo": "mchacher/sowel-plugin-smartthings",
   "author": "mchacher",
-  "sowelVersion": ">=1.102.0",
+  "sowelVersion": ">=1.109.0",
   "settings": [
     {
       "key": "client_id",
