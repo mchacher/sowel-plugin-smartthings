@@ -452,7 +452,7 @@ class SmartThingsPlugin implements IntegrationPlugin {
 
     if (this.isTV(device)) {
       data.push(
-        { key: "power", type: "boolean", category: "power" },
+        { key: "power", type: "boolean", category: "on_off_state" },
         { key: "volume", type: "number", category: "media_volume" },
         { key: "mute", type: "boolean", category: "media_mute" },
         { key: "input_source", type: "enum", category: "media_input" },
@@ -465,7 +465,7 @@ class SmartThingsPlugin implements IntegrationPlugin {
       );
     } else if (this.isWasher(device)) {
       data.push(
-        { key: "power", type: "boolean", category: "power" },
+        { key: "power", type: "boolean", category: "on_off_state" },
         // The categories of Sowel's cycle machine contract (spec 246). The keys
         // are unchanged: they are the aliases of the bindings already made.
         { key: "state", type: "enum", category: "appliance_state", enumValues: [...WASHER_STATES] },
@@ -480,7 +480,7 @@ class SmartThingsPlugin implements IntegrationPlugin {
         c.capabilities.some((cap) => cap.id === "switch"),
       );
       if (hasSwitchCap) {
-        data.push({ key: "power", type: "boolean", category: "power" });
+        data.push({ key: "power", type: "boolean", category: "on_off_state" });
       }
     }
 
